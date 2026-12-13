@@ -294,6 +294,12 @@ pre.code .cm{color:var(--dim)}
    dans la même couleur atténuée que les 32 caractères de sel qui ne bougent jamais. L'œil ne pouvait
    pas voir ce qui variait : « on ne voit pas par quelle magie » (Pierroons, 13/12/2026). */
 .mut{color:var(--teal); font-weight:600}
+.trajet-titre{font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--dim); margin:18px 0 6px}
+/* Le schéma garde son alignement : il se fait défiler plutôt que se replier, un dessin replié ne dit plus rien. */
+.trajet{margin:0; padding:14px; border:1px solid var(--line2); border-radius:10px; background:var(--noir);
+  color:var(--muted); font-size:12.5px; line-height:1.55; overflow-x:auto; white-space:pre}
+.trajet .sec{color:var(--ink); font-weight:600}
+.trajet .non{color:var(--accent)}
 .fixe{color:var(--dim)}
 .maillon.allume{border-color:var(--teal); box-shadow:0 0 18px rgba(63,185,140,.25)}
 .maillon.allume .t{color:var(--teal)}

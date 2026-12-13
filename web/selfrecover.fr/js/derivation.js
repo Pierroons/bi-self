@@ -38,6 +38,54 @@
     c.appendChild(b);
   }
 
+  // Le trajet complet, du mot à ce que le serveur range. Il existe parce qu'une chaîne de quatre
+  // maillons dit les étapes sans dire le voyage : ce qui sort du navigateur, ce qui n'en sort pas,
+  // et ce que le mode change — « c'est un site pour découvrir un module que personne à part nous
+  // connaît » (Pierroons, 13/12/2026), donc un schéma de trop ne coûte rien.
+  //
+  // ⚠️ Par nœuds de texte, comme `poserMessage` : le matériel et le nom de la copie viennent de
+  // champs que le visiteur remplit.
+  function bout(parent, texte, classe) {
+    var e = document.createElement('span');
+    if (classe) e.className = classe;
+    e.textContent = texte;
+    parent.appendChild(e);
+  }
+
+  function poserTrajet(mat, empreinte) {
+    var c = $('d-trajet');
+    c.textContent = '';
+    var estLabel = mode() === 'label';
+    var sansMot = !mot.value;
+
+    bout(c, 'TON NAVIGATEUR\n', 'sec');
+    bout(c, '  1 · la clé       ');
+    bout(c, sansMot ? '— tape un mot —' : 'ton mot');
+    bout(c, '  ← le seul secret, il ne sort pas d\'ici\n');
+
+    bout(c, '  2 · le matériel  ');
+    bout(c, mat || '— vide —', 'mut');
+    bout(c, '\n                   ' + (estLabel
+      ? '↑ étiquette fournie par le site : elle survit à un changement\n'
+        + '                     d\'adresse, mais une copie qui la reprend obtient la MÊME empreinte\n'
+      : '↑ nom d\'hôte lu par ton navigateur : une copie servie ailleurs\n'
+        + '                     obtient une empreinte sans valeur ici\n'));
+
+    bout(c, '  3 · le message   ');
+    bout(c, mat || '', 'mut');
+    bout(c, '|v2' + sel + '\n');
+    bout(c, '  4 · le calcul    HMAC-SHA256 · clé = ton mot · message = la ligne 3\n');
+    bout(c, '  5 · l\'empreinte  ');
+    bout(c, (empreinte || '— en attente —') + '\n');
+
+    bout(c, '\n  ══ ce qui part ══▶ l\'empreinte seule (et le sel, à l\'inscription)\n');
+    bout(c, '     ✗ ton mot ne part jamais — il meurt avec l\'onglet\n', 'non');
+
+    bout(c, '\nLE SERVEUR\n', 'sec');
+    bout(c, '  range Argon2id(empreinte) — 64 Mio, t=4, p=2.\n'
+          + '  Il ne peut remonter ni à l\'empreinte, ni à ton mot.\n');
+  }
+
   function poser(id, valeur, anime) {
     var c = $(id);
     if (anime && C) C.decrypter(c, valeur); else c.textContent = valeur;
@@ -48,7 +96,9 @@
     $('d-materiel').textContent = materiel() || '— étiquette vide —';
     $('d-sel').textContent = sel;
     poserMessage('d-message', materiel(), '|v2' + sel);
-    if (!m || !materiel()) { allumer(0); poser('d-empreinte', '— tape un mot —'); return; }
+    if (!m || !materiel()) {
+      allumer(0); poser('d-empreinte', '— tape un mot —'); poserTrajet(materiel(), null); return;
+    }
     var empreinte;
     try {
       empreinte = await window.srDerive(m, sel, mode() === 'label' ? { mode: 'label', label: materiel() } : { mode: 'hostname' });
@@ -93,6 +143,7 @@
     var pas = reduit.matches ? 0 : 220;
     etapes.forEach(function (e, i) { window.setTimeout(function () { if (n === tour) allumer(i + 1); }, pas * i); });
     window.setTimeout(function () { if (n === tour) poser('d-empreinte', empreinte, true); }, pas * etapes.length);
+    poserTrajet(materiel(), empreinte);
     window.clearTimeout(minuteurJournal);
     minuteurJournal = window.setTimeout(function () {
       if (!C) return;
