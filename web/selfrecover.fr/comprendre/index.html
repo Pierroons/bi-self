@@ -70,7 +70,9 @@
   <section id="derivation"><div class="wrap">
     <p class="repere">01 — la dérivation</p>
     <h2>Ton mot devient une empreinte, dans ton navigateur.</h2>
-    <p class="lead">Ton mot entre comme <em class="tl">clé</em> dans un calcul HMAC-SHA256. Le message de ce calcul
+    <p class="lead">Le calcul HMAC-SHA256 prend <b>deux</b> entrées, et une seule est secrète&nbsp;:
+      une <em class="tl">clé</em> — ton mot — et un <em class="tl">message</em>, que le site compose tout seul et
+      que personne n'a à cacher. Le message de ce calcul
       mêle l'adresse du site et un sel propre à ton compte. Il en sort une empreinte de 64 caractères&nbsp;: c'est
       elle, et elle seule, qui part au serveur. Essaie&nbsp;: rien n'est envoyé.</p>
     <div class="essai">
@@ -79,8 +81,8 @@
         <input type="text" id="d-mot" autocomplete="off" spellcheck="false" autocapitalize="off">
       </div>
       <div class="chaine">
-        <div class="maillon"><p class="t">1 · la clé</p><p class="v">ton mot, tel que tu le tapes&nbsp;: majuscules, accents et espaces comptent</p></div>
-        <div class="maillon"><p class="t">2 · le message</p><p class="v hash" id="d-message"></p></div>
+        <div class="maillon"><p class="t">1 · la clé — le secret</p><p class="v">ton mot, tel que tu le tapes&nbsp;: majuscules, accents et espaces comptent. C'est la seule chose que tu fournis.</p></div>
+        <div class="maillon"><p class="t">2 · le message — pas secret, tu ne le tapes pas</p><p class="v hash" id="d-message"></p></div>
         <div class="maillon"><p class="t">3 · le calcul</p><p class="v">HMAC-SHA256, par le dériveur livré avec la bibliothèque</p></div>
         <div class="maillon final"><p class="t">4 · l'empreinte</p><p class="v hash" id="d-empreinte"></p></div>
       </div>
