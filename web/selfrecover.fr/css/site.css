@@ -301,6 +301,11 @@ pre.code .cm{color:var(--dim)}
 .trajet .sec{color:var(--ink); font-weight:600}
 .trajet .non{color:var(--accent)}
 .fixe{color:var(--dim)}
+/* Le séparateur de format : ni la partie qui change, ni le sel. Sans lui, « |v2 » se lisait collé au sel. */
+.sep{color:var(--ambre)}
+.trajet .sep{color:var(--ambre)}
+/* `selfrec0ver.example` était tronqué à `selfrec0ver.examp` dans son champ. */
+#d-copie{min-width:22ch}
 .maillon.allume{border-color:var(--teal); box-shadow:0 0 18px rgba(63,185,140,.25)}
 .maillon.allume .t{color:var(--teal)}
 .maillon.final .v{color:var(--accent)}

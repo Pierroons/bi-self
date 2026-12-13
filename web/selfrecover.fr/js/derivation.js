@@ -25,17 +25,16 @@
   // ⚠️ Par nœuds de texte, jamais par `innerHTML` : le matériel vient d'un champ que le visiteur
   // remplit (étiquette, nom de la copie). Une page qui explique la sécurité ne s'ouvre pas une
   // injection dans sa propre démonstration.
-  function poserMessage(id, mat, reste) {
+  // ⚠️ TROIS parties, pas deux. En deux, « 127.0.0.1|v2357251430ac… » se lit « v2357251430 » d'un
+  // bloc : on ne voit plus où finit le numéro de format et où commence le sel. Le découpage en deux
+  // déplaçait l'ambiguïté au lieu de la lever — vu sur une capture de la sonde de rendu le
+  // 13/12/2026, et par rien d'autre : le banc de `poserMessage` était vert.
+  function poserMessage(id, mat, sel) {
     var c = $(id);
     c.textContent = '';
-    var a = document.createElement('span');
-    a.className = 'mut';
-    a.textContent = mat;
-    var b = document.createElement('span');
-    b.className = 'fixe';
-    b.textContent = reste;
-    c.appendChild(a);
-    c.appendChild(b);
+    bout(c, mat, 'mut');
+    bout(c, '|v2', 'sep');
+    bout(c, sel, 'fixe');
   }
 
   // Le trajet complet, du mot à ce que le serveur range. Il existe parce qu'une chaîne de quatre
@@ -73,7 +72,8 @@
 
     bout(c, '  3 · le message   ');
     bout(c, mat || '', 'mut');
-    bout(c, '|v2' + sel + '\n');
+    bout(c, '|v2', 'sep');
+    bout(c, sel + '\n', 'fixe');
     bout(c, '  4 · le calcul    HMAC-SHA256 · clé = ton mot · message = la ligne 3\n');
     bout(c, '  5 · l\'empreinte  ');
     bout(c, (empreinte || '— en attente —') + '\n');
@@ -95,9 +95,16 @@
     var n = ++tour, m = mot.value;
     $('d-materiel').textContent = materiel() || '— étiquette vide —';
     $('d-sel').textContent = sel;
-    poserMessage('d-message', materiel(), '|v2' + sel);
+    poserMessage('d-message', materiel(), sel);
     if (!m || !materiel()) {
-      allumer(0); poser('d-empreinte', '— tape un mot —'); poserTrajet(materiel(), null); return;
+      // « Son message : » suivi de rien ressemble à une panne. Chaque étiquette dit son état.
+      allumer(0);
+      poser('d-empreinte', '— tape un mot —');
+      $('d-message-copie').textContent = '— tape un mot —';
+      poser('d-empreinte-copie', '— tape un mot —');
+      $('d-verdict').textContent = '';
+      poserTrajet(materiel(), null);
+      return;
     }
     var empreinte;
     try {
@@ -136,7 +143,7 @@
         $('d-message-copie').textContent = '';
         $('d-verdict').textContent = '';
       } else {
-        poserMessage('d-message-copie', copie, '|v2' + sel);
+        poserMessage('d-message-copie', copie, sel);
         poser('d-empreinte-copie', empreinteCopie);
         // Le verdict dit ce qui est mesuré, jamais une promesse : deux empreintes égales ou non.
         $('d-verdict').textContent = empreinteCopie === empreinte
