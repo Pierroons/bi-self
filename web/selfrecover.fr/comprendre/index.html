@@ -39,6 +39,7 @@
     <a class="garde" href="/forum/">Forum</a>
     <button type="button" class="jack" aria-label="Coulisses" aria-pressed="false" aria-controls="coulisses" hidden><span class="mot">COULISSES </span><span class="etat">░ OFF</span><span class="compte"></span></button>
     <a class="lang" href="/en/" hreflang="en" lang="en">EN</a>
+    <span class="ver vnav" title="Ce texte décrit SelfRecover 0.13.4, relu le 13 décembre 2026">v0.13.4</span>
   </div>
 </nav>
 
@@ -91,11 +92,18 @@
         <button type="button" class="btn btn-g btn-s" id="d-resel">Nouveau sel</button>
       </div>
       <p class="note">Matériel utilisé&nbsp;: <span id="d-materiel"></span> · sel du compte d'essai&nbsp;: <span id="d-sel"></span></p>
+      <div class="reglages">
+        <span>et si cette page était servie sous&nbsp;:</span>
+        <input type="text" id="d-copie" value="copie-selfrecover.fr" aria-label="Nom d'hôte d'une copie">
+      </div>
+      <p class="note">Empreinte qu'obtiendrait cette copie&nbsp;: <span class="hash" id="d-empreinte-copie"></span></p>
+      <p class="note" id="d-verdict"></p>
     </div>
     <p class="lead">Il y a deux modes, et aucun n'est choisi par défaut&nbsp;: sans mode, le dériveur refuse de
       calculer. En mode <b>nom d'hôte</b>, l'adresse est lue par ton navigateur&nbsp;: une copie de la page servie
       ailleurs obtient une empreinte sans valeur ici. En mode <b>étiquette</b>, l'empreinte survit à un changement
-      d'adresse, mais une copie qui reprend l'étiquette obtient la même&nbsp;: essaie-le ci-dessus.</p>
+      d'adresse, mais une copie qui reprend l'étiquette obtient la même. <b>Le champ ci-dessus le montre</b>&nbsp;:
+      il calcule l'empreinte que produirait la même page servie sous le nom que tu y mets.</p>
     <p class="lead">Le sel est tiré au hasard par ton navigateur à l'inscription. Il n'est pas secret&nbsp;: il empêche
       que deux personnes ayant choisi le même mot obtiennent la même empreinte. Une limite à garder en tête&nbsp;: c'est
       le serveur qui envoie ce JavaScript, et un serveur compromis pourrait en envoyer un autre.</p>

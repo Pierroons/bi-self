@@ -47,6 +47,7 @@
     <a class="garde" href="/forum/">Forum</a>
     <button type="button" class="jack" aria-label="Coulisses" aria-pressed="false" aria-controls="coulisses" hidden><span class="mot">COULISSES </span><span class="etat">░ OFF</span><span class="compte"></span></button>
     <a class="lang" href="/en/" hreflang="en" lang="en">EN</a>
+    <span class="ver vnav" title="Ce texte décrit SelfRecover 0.13.4, relu le 13 décembre 2026">v0.13.4</span>
   </div>
 </nav>
 
@@ -64,8 +65,10 @@
   </div>
   <p class="invite">Ton mot. Tes sites. Sans email.</p>
   <h1>Récupère ton compte. <em>Sans email, sans SMS.</em></h1>
-  <p class="sub">Tu retiens un mot. Il ne quitte pas ton navigateur&nbsp;: le serveur n'en reçoit qu'une empreinte,
-    liée à ce site.</p>
+  <p class="sub">Tu retiens un mot. Ce n'est pas un mot de passe de rechange&nbsp;: c'est de quoi prouver que le
+    compte est à toi, le jour où tu as perdu le reste. Il ne quitte pas ton navigateur — le serveur n'en reçoit
+    qu'une empreinte, liée à ce site, donc sans valeur ailleurs. C'est la première des trois voies de reprise&nbsp;;
+    les deux autres sont là pour le jour où tu as oublié ce mot aussi.</p>
   <div class="cta">
     <a class="btn btn-p" href="#essai">Essayer dans mon navigateur</a>
     <a class="btn btn-g" href="/forum/">Entrer dans le forum →</a>
@@ -190,8 +193,10 @@
       </div>
       <div class="hud hud-teal">
         <h3>Le même principe pour ton disque</h3>
-        <p>SelfRecover-LUKS déverrouille un volume chiffré LUKS2 avec une passphrase de récupération propre à chaque
-          machine, distincte de ton mot&nbsp;: aucun des deux n'ouvre l'autre.</p>
+        <p>SelfRecover-LUKS déverrouille des volumes chiffrés LUKS2 avec une passphrase de récupération propre à
+          chaque machine, distincte de ton mot&nbsp;: aucun des deux n'ouvre l'autre.</p>
+        <p>Le volume racine s'ouvre au démarrage, puis sert de trousseau&nbsp;: les volumes de données qu'il
+          contient s'ouvrent à leur tour, par fichier-clé. Une machine entière, pas un disque.</p>
       </div>
     </div>
   </div></section>
@@ -212,7 +217,6 @@
         les bases, pas cette fuite-là. Un mot propre à chaque service reste plus sûr.</li>
       <li>Un mot faible reste attaquable&nbsp;: en ligne, les freins de débit et la suspension du niveau&nbsp;2 le
         bornent&nbsp;; hors ligne, avec une base volée, seul le coût d'Argon2id le freine.</li>
-      <li>Aucun audit de sécurité externe à ce jour. Un audit adverse interne a été mené.</li>
     </ul>
   </div></section>
 
