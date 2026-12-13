@@ -112,9 +112,14 @@
     // obtenue est exactement celle qu'un site de ce nom produirait en mode `hostname`.
     // ⚠️ `.toLowerCase()` n'est pas une coquetterie : le mode `hostname` abaisse le nom
     // (`sr-derive.js:101`, `h.toLowerCase()`) et le mode `label` le rend BRUT (l. 110). Sans cet
-    // abaissement, « Copie-SelfRecover.FR » produirait ici une empreinte que le site de ce nom
+    // abaissement, « Selfrec0ver.EXAMPLE » produirait ici une empreinte que le site de ce nom
     // n'obtiendrait jamais, et la page afficherait un chiffre faux sans que rien ne le dise.
-    // Mesuré le 13/12/2026 : avec abaissement `c905240365c058fb`, sans lui `821b6305d1114ca3`.
+    // Mesuré le 13/12/2026 : avec abaissement `ccdbba318b58f964`, sans lui `812c607458ac15e7`.
+    //
+    // 🔑 Et le nom proposé par défaut est en `.example`, TLD réservé — jamais un domaine
+    // enregistrable. Décision de Pierroons du 31/10/2026, portée par `essai.js:7` : un faux site
+    // montré à des visiteurs ne doit pas pouvoir devenir un vrai. `copie-selfrecover.fr`, mis ici
+    // d'abord, était enregistrable.
     var copie = ($('d-copie').value || '').trim().toLowerCase();
     if (copie === '') {
       poser('d-empreinte-copie', '— donne un nom —');
