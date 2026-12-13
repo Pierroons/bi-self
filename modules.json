@@ -105,7 +105,7 @@
       "id": "selfrecover-luks",
       "nom": "SelfRecover-LUKS",
       "dossier": "self-security/selfrecover-luks",
-      "version": "0.6.3",
+      "version": "0.7.0",
       "resume": {
         "fr": "ouverture d'un disque chiffré LUKS par une passphrase dérivée en Argon2id",
         "en": "unlocking a LUKS-encrypted disk with an Argon2id-derived passphrase"
@@ -114,6 +114,10 @@
         [
           "self-security/selfrecover-luks/README.md",
           "badge/status-v"
+        ],
+        [
+          "self-security/selfrecover-luks/install.sh",
+          "SELFRECOVER_LUKS_VERSION="
         ],
         [
           "self-security/selfrecover-luks/docs/SelfRecover-LUKS_Whitepaper.md",
@@ -157,7 +161,7 @@
       "id": "selfdataguard",
       "nom": "SelfDataGuard",
       "dossier": "self-security/selfdataguard",
-      "version": "0.10.0",
+      "version": "0.11.0",
       "resume": {
         "fr": "chiffrement des données au repos côté application",
         "en": "application-layer encryption of data at rest"
@@ -213,7 +217,7 @@
       "id": "selfmoderate",
       "nom": "SelfModerate",
       "dossier": "bi-self/selfmoderate",
-      "version": "0.8.0",
+      "version": "0.9.0",
       "resume": {
         "fr": "modération communautaire par raisonnement social",
         "en": "community moderation through social reasoning"

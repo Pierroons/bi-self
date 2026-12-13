@@ -113,6 +113,8 @@ tiennent en intégration continue.
 | `scripts/ci-modules.sh` | quels groupes de `structure.yml` un envoi doit jouer, d'après les chemins qu'il touche et les dépendances entre modules (sa table) ; avec `--verifier`, chaque job du workflow suit-il cette table |
 | `scripts/ci-vue.sh` | n'est pas un contrôle : il rend le texte de `structure.yml` avec les jobs de ses fichiers appelés remis à leur place (`structure-*.yml`), et c'est cette vue que lisent `check-canaris.sh` et `check-portes.sh` ; il refuse plutôt que de rendre une vue amputée |
 | `scripts/check-taille-workflows.sh` | chaque fichier de `.github/workflows/` tient-il sous la taille que la forge accepte de lancer (500 KB) — rouge à 450 000 octets, alerte à 400 000 |
+| `scripts/ci-cout-etapes.sh` | n'est pas un contrôle : il dit ce que chaque étape d'une exécution a coûté en temps, d'après la forge, et nomme celles qui atteignent le plafond par canari de `check-canaris.sh` (900 s) — vertes en intégration, mais **coupées au rejeu**. Une mesure que la forge donne gratuitement, là où la connaître demandait de rejouer un canari pendant cinquante minutes. ⚠️ Chaque job d'un run a SA machine, et elles varient d'un facteur 2,6 : pour fixer un plafond, lire plusieurs exécutions — c'est le pire relevé qui compte |
+| `scripts/ci-motifs-canaris.sh` | chaque motif qu'un canari plante existe-t-il encore dans le fichier qu'il vise, et **une seule fois** — un motif mort fait rendre un rouge qui ne prouve rien, un motif en double rend la plantation ambiguë et les formes qui exigent l'unicité la refusent. Il ne lance rien : c'est `bash` qui découpe les appels, et une ligne à substitution de commande est refusée au lieu d'être évaluée. ⚠️ **Il ne juge pas les motifs qui portent un saut de ligne** — ils arrivent avec l'indentation du YAML, pas celle du code visé — il les compte et le dit ; seul un rejeu les éprouve |
 | `scripts/check-profil-unique.sh` | le profil de hachage est-il défini à un seul endroit ; ⚠️ son périmètre est l'index git, pas le disque |
 | `scripts/ecart-instance.sh` | ce qui est versionné et ce qui est servi disent-ils la même chose, sur chaque destination |
 | `self-right/selfjustice/tools/check_fraicheur.sh` | les bases consultées sont-elles à jour, et leur volume progresse-t-il — c'est la copie que l'instance exécute, et celle que la CI éprouve |
@@ -122,7 +124,7 @@ tiennent en intégration continue.
 | `scripts/check-patch-legi.sh` | un hôte porte-t-il encore les correctifs locaux sur `legi.py`, à l'identique du patch versionné |
 | `scripts/check-liens-bibliotheque.sh` | une démo pointe-t-elle vers la bibliothèque, ou en a-t-elle recopié une version qui divergera |
 | `scripts/check-plancher-secret.sh` | un secret de déploiement atteint-il le plancher de longueur que le code exige |
-| `scripts/check-source-profil.sh` | le profil Argon2id du navigateur nomme-t-il sa source — il est défini par SelfDataGuard, SelfRecover le reprend ; deux volets, une attribution fautive nommée et une liste de porteurs déclarés |
+| `scripts/check-source-profil.sh` | le profil Argon2id du navigateur nomme-t-il sa source — il est défini par SelfDataGuard, SelfRecover le reprend ; deux volets, une attribution fautive nommée et une liste de porteurs déclarés. Il juge la phrase, pas les nombres : ceux du profil disque de SelfRecover-LUKS (t=3, m=64 Mio, p=4) sont tenus par le vecteur que publie son `INSTALL.md`, que `self-security/selfrecover-luks/tests/test_preuve_binaire_boot.sh` fait rendre au C du démarrage et au Python de l'enrôlement |
 | `scripts/check-versions.sh` | chaque porteur d'une version dit-il celle de `modules.json`, la source unique, et le statut que le module y déclare (bêta) ; avec `--tags`, chaque version annoncée a-t-elle son tag ; avec `--publications`, sa release, son image et son paquet, ce qui est déclaré retiré ne sert-il plus, et — dans l'autre sens — une release publiée a-t-elle son commit **dans la branche servie** (`main`, ou `VERSIONS_BRANCHE_SERVIE`) : sans ce second sens, une release en avance sur l'arbre servi restait invisible, et la forge annonçait une version que le site ne servait pas |
 | `scripts/check-ecosysteme.sh` | ce que nos README disent de `selffarm-lite` correspond-il à ce qu'il publie ; `--ecrire` remet le bloc à jour |
 | `scripts/check-portes.sh` | les portes de comptage du workflow disent-elles encore le total de leur banc — chaque paire (banc, porte) rejouée, appariée par étape |
@@ -205,6 +207,16 @@ intégration continue : non parce que les motifs vivent hors dépôt — il four
 les siens par `SELFOPSEC_PATTERNS` — mais parce qu'il monte des dépôts jetables
 et appelle `gitleaks`, `exiftool` et `gh`. Il se lance avant un envoi qui touche
 l'audit, et refuse de conclure si l'un des trois manque.
+
+`scripts/tests/test_check_portes.sh` éprouve le **tri** de `check-portes.sh` : la
+frontière entre « cette porte est périmée » et « ce banc n'a pas pu rendre son
+compte ». Il se fabrique un bac de six bancs — un sain, un périmé, un prérequis
+manquant dit en clair, une exception, un plantage muet, un total annoncé avant la
+mort — et le script éprouvé y est copié, pour qu'un `cd` le place dans le bac et
+non dans le dépôt. Il n'est pas en intégration continue : il exige `php` et dure
+une demi-minute pour garder une propriété qui ne change qu'avec le tri lui-même.
+Il se lance avant un envoi qui touche `check-portes.sh`, et `PORTES_SOUS_TEST`
+le rejoue contre une version antérieure.
 
 🔑 **Une recherche rend une liste, jamais une absence.** Un résultat court se lit
 comme « il ne reste rien » tant que trois choses ne l'accompagnent pas : le

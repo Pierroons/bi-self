@@ -162,32 +162,97 @@ while IFS=$'\t' read -r interprete banc drapeau motif; do
   fi
   # Le plafond ne concerne que PHP : c'est son `memory_limit = -1` en CLI qui
   # laisse une récursion manger la machine au lieu de nommer sa ligne.
+  # 🔑 **Les bancs se rejouent sous SIGPIPE IGNORÉ, parce que c'est la condition
+  # du runner** : la CI tourne dans un processus Node qui ignore SIGPIPE, et
+  # chaque enfant hérite de la disposition. Un banc dont un écrivain écrit dans
+  # un tube déjà fermé meurt en silence quand SIGPIPE tue, et écrit « Relais
+  # brisé » sur sa sortie d'erreur quand il est ignoré : il passe en local et
+  # rougit en CI. Mesuré le 08/12/2026 par la conv Recover sur
+  # `test_cle_amorcage.sh` — 70/70 sans le trap, « ❌ 3 échec(s) sur 70 » avec.
+  # Sa suggestion, et elle est juste : ce contrôle doit mesurer ce que la CI va
+  # faire, pas ce que ce poste-ci fait.
+  #
+  # ⚠️ Le trap est posé dans le SOUS-SHELL du banc, jamais au niveau du script :
+  # les tubes de ce script recevraient EPIPE au lieu d'être tués, et ses propres
+  # `grep -m1` écriraient des erreurs parasites dans les verdicts.
   if [ "$interprete" = bash ]; then
-    sortie=$(timeout 300 bash "$banc" 2>&1); rc_banc=$?
+    sortie=$(trap '' PIPE; timeout 300 bash "$banc" 2>&1); rc_banc=$?
   else
-    sortie=$(timeout 300 "$PHP" -d memory_limit="$PLAFOND" "$banc" 2>&1); rc_banc=$?
-  fi
-  # 🔑 **Un prérequis absent n'est pas une porte périmée.** Les bancs shell de
-  # `selfrecover-luks` sortent en 1 sur « ❌ … absent » quand `cryptsetup` ou le
-  # dérivateur compilé manquent. Confondre les deux ferait dire au contrôle
-  # « ta porte attend un total que ton banc ne rend plus » là où le banc n'a pas
-  # pu démarrer — il enverrait corriger un littéral juste.
-  if [ "$rc_banc" != 0 ] && printf '%s\n' "$sortie" | grep -qE '(absent|introuvable|command not found|No such file)'; then
-    printf '  • %-50s non contrôlée — %s\n' "$banc" \
-      "$(printf '%s\n' "$sortie" | grep -m1 -E '(absent|introuvable|command not found|No such file)' | cut -c1-60)"
-    ABSENTS=$((ABSENTS + 1))
-    continue
+    sortie=$(trap '' PIPE; timeout 300 "$PHP" -d memory_limit="$PLAFOND" "$banc" 2>&1); rc_banc=$?
   fi
   # 🔑 Chaque porte se rejoue avec SON drapeau. `-qx` exige la ligne entière là
   # où `-qE` cherche un motif : tout rejouer en `-qE` rendrait ce contrôle plus
   # permissif que la CI, et son vert ne dirait plus que la CI passe.
   if printf '%s\n' "$sortie" | grep -q"$drapeau" -- "$motif"; then
     printf '  ✓ %-50s -q%-2s %s\n' "$banc" "$drapeau" "$motif"
-  else
-    rendu=$(printf '%s\n' "$sortie" | grep -oE '(OK|ÉCHEC) — [0-9]+/[0-9]+|✅ [0-9]+/[0-9]+|[0-9]+ passés|✅ [0-9]+ contrôle[^,]*' | tail -1)
-    printf '  ✗ %-50s attend -q%s « %s » · rend « %s »\n' "$banc" "$drapeau" "$motif" "${rendu:-rien de comptable}"
-    ROUGES=$((ROUGES + 1))
+    continue
   fi
+  # 🔑 **Un banc qui n'a pas pu rendre son compte n'est pas une porte périmée.**
+  # Deux témoins, et il suffit d'un :
+  #  · un code de sortie de PLANTAGE — `timeout` rend 124, un shell 126 ou 127
+  #    quand l'exécutable manque, PHP 255 sur une erreur fatale ou une exception
+  #    non interceptée ;
+  #  · un mot de la sortie qui nomme le prérequis manquant, pour les bancs qui
+  #    l'attrapent et sortent proprement en 1 — les bancs shell de
+  #    `selfrecover-luks` quand `cryptsetup` ou le dérivateur compilé manquent.
+  #
+  # ⚠️ Ce tri vient APRÈS la recherche du motif, et c'est voulu : un banc qui
+  # annonce son total puis meurt garde une porte JUSTE. Son code de sortie est
+  # un défaut du banc, que la CI verra de toute façon, pas un littéral à
+  # corriger ici — placer le tri avant ferait disparaître cette porte du
+  # périmètre mesuré, et c'est exactement le trou que ce contrôle combat.
+  #
+  # Le premier jet ne lisait que les mots, donc ne couvrait que les bancs SHELL :
+  # un banc PHP mort en exception tombait dans le verdict qui accuse le littéral.
+  # Mesuré par la conv MCP le 05/12/2026 sur deux bancs du laboratoire, depuis un
+  # poste sans leur base. Un faux rouge sur le contrôle qu'on lance avant
+  # d'envoyer apprend à passer outre son rouge, et c'est le seul qui dirait
+  # qu'une porte est vraiment périmée.
+  raison=""
+  case "$rc_banc" in
+    124)     raison="dépassement du délai de 300 s (code 124)" ;;
+    126|127) raison="exécutable absent ou non exécutable (code $rc_banc)" ;;
+    255)     raison="erreur fatale ou exception non interceptée (code 255)" ;;
+  esac
+  # 🔑 La cause se cherche dans les lignes qui disent l'ÉCHEC, jamais dans toute
+  # la sortie. Le 08/12/2026, « absent » a été lu dans une ligne de SUCCÈS d'un
+  # banc — « ✅ fichier en place absent, shell ouvert » — et la raison affichée a
+  # envoyé le lecteur sur un prérequis manquant qui n'existait pas, masquant le
+  # vrai diagnostic pendant que la branche restait rouge. Un banc sain décrit ses
+  # cas, et ses mots ressemblent à ceux d'une panne : seules les lignes qui ne
+  # portent pas de marque de succès peuvent nommer une cause.
+  if [ -z "$raison" ] && [ "$rc_banc" != 0 ]; then
+    # 🔑 Une ligne que le banc MARQUE en échec vaut mieux qu'un mot deviné : elle
+    # dit ce qui a cédé, là où le code de sortie ne dit que « quelque chose ».
+    # Suggestion de la conv Recover le 08/12/2026, après un rouge où « code de
+    # sortie 1, sans ligne d'échec lisible » était honnête mais s'arrêtait juste
+    # avant d'être utile — « ❌ 3 échec(s) sur 70 » nommait le défaut.
+    raison=$(printf '%s\n' "$sortie" | grep -m1 -E '(❌|✗|ÉCHEC|échec\(s\))' | cut -c1-60) || true
+    [ -n "$raison" ] || raison=$(printf '%s\n' "$sortie" | grep -v -e '✓' -e '✅' \
+             | grep -m1 -E '(absent|introuvable|command not found|No such file|Uncaught|Fatal error|Parse error)' \
+             | cut -c1-60) || true
+    # Sans ligne d'échec lisible, le code de sortie est tout ce qu'on sait, et
+    # c'est ce qui s'écrit : une raison inventée coûte plus cher qu'une raison
+    # vide. ⚠️ Ce défaut fait donc entrer dans « non contrôlée » tout banc qui
+    # sort non nul sans rendre son motif, là où il tombait avant dans « porte
+    # périmée ». C'est le fond de ce tri : un banc qui n'a pas conclu ne prouve
+    # rien sur son littéral. Les deux classes rougissent, seul le message change
+    # — et une porte vraiment périmée se voit encore, par un banc qui RÉUSSIT en
+    # rendant un autre total.
+    [ -n "$raison" ] || raison="code de sortie $rc_banc, sans ligne d'échec lisible"
+  fi
+  if [ -n "$raison" ]; then
+    printf '  • %-50s non contrôlée — %s\n' "$banc" "$raison"
+    # Les trois premières lignes marquées en échec, sous le verdict : le lecteur
+    # a le défaut sous les yeux au premier passage, sans rejouer le banc à la
+    # main — et la ligne de verdict reste d'une seule ligne, lisible en liste.
+    printf '%s\n' "$sortie" | grep -m3 -E '(❌|✗|ÉCHEC|échec\(s\))' | sed 's/^/       /' || true
+    ABSENTS=$((ABSENTS + 1))
+    continue
+  fi
+  rendu=$(printf '%s\n' "$sortie" | grep -oE '(OK|ÉCHEC) — [0-9]+/[0-9]+|✅ [0-9]+/[0-9]+|[0-9]+ passés|✅ [0-9]+ contrôle[^,]*' | tail -1)
+  printf '  ✗ %-50s attend -q%s « %s » · rend « %s »\n' "$banc" "$drapeau" "$motif" "${rendu:-rien de comptable}"
+  ROUGES=$((ROUGES + 1))
 done <<< "$PAIRES"
 
 # ── Un banc que le workflow ne nomme pas ──────────────────────────────────────
@@ -241,8 +306,9 @@ echo
 # partiel vaut le rouge. Le message dit le prérequis manquant, jamais que le
 # littéral est faux : il n'a pas été mesuré, c'est tout ce qu'on en sait.
 if [ "$ABSENTS" != 0 ]; then
-  echo "✗ $ABSENTS porte(s) NON CONTRÔLÉE(S) : leur banc n'a pas pu démarrer (prérequis absent)."
-  echo "  Leur littéral n'est pas en cause — il n'a pas été mesuré. Poser le prérequis,"
+  echo "✗ $ABSENTS porte(s) NON CONTRÔLÉE(S) : leur banc n'a pas rendu de compte —"
+  echo "  prérequis absent, plantage, ou délai dépassé ; la ligne de chacune le dit."
+  echo "  Leur littéral n'est pas en cause — il n'a pas été mesuré. Lever la cause,"
   echo "  puis relancer : un vert ici couvre les $NB portes, pas $((NB - ABSENTS))."
 fi
 
