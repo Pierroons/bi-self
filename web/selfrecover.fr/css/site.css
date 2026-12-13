@@ -290,6 +290,11 @@ pre.code .cm{color:var(--dim)}
 .maillon .t{font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--dim); margin:0 0 6px}
 .maillon .v{color:var(--muted); overflow-wrap:anywhere; font-size:13px; margin:0}
 .maillon .v.hash{word-break:break-all}
+/* 🔑 Dans « <matériel>|v2<sel> », seul le matériel change d'un mode à l'autre — et il était rendu
+   dans la même couleur atténuée que les 32 caractères de sel qui ne bougent jamais. L'œil ne pouvait
+   pas voir ce qui variait : « on ne voit pas par quelle magie » (Pierroons, 13/12/2026). */
+.mut{color:var(--teal); font-weight:600}
+.fixe{color:var(--dim)}
 .maillon.allume{border-color:var(--teal); box-shadow:0 0 18px rgba(63,185,140,.25)}
 .maillon.allume .t{color:var(--teal)}
 .maillon.final .v{color:var(--accent)}

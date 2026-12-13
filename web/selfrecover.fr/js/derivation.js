@@ -18,6 +18,26 @@
     etapes.forEach(function (e, i) { e.classList.toggle('allume', i < jusqua); });
   }
 
+  // 🔑 Le message est « <matériel>|v2<sel> » : seul le matériel change d'un mode à l'autre, et il
+  // était rendu dans la même couleur que les 32 caractères de sel qui ne bougent jamais. On le
+  // distingue, sinon l'écran montre une chaîne qui change sans dire OÙ.
+  //
+  // ⚠️ Par nœuds de texte, jamais par `innerHTML` : le matériel vient d'un champ que le visiteur
+  // remplit (étiquette, nom de la copie). Une page qui explique la sécurité ne s'ouvre pas une
+  // injection dans sa propre démonstration.
+  function poserMessage(id, mat, reste) {
+    var c = $(id);
+    c.textContent = '';
+    var a = document.createElement('span');
+    a.className = 'mut';
+    a.textContent = mat;
+    var b = document.createElement('span');
+    b.className = 'fixe';
+    b.textContent = reste;
+    c.appendChild(a);
+    c.appendChild(b);
+  }
+
   function poser(id, valeur, anime) {
     var c = $(id);
     if (anime && C) C.decrypter(c, valeur); else c.textContent = valeur;
@@ -27,7 +47,7 @@
     var n = ++tour, m = mot.value;
     $('d-materiel').textContent = materiel() || '— étiquette vide —';
     $('d-sel').textContent = sel;
-    $('d-message').textContent = materiel() + '|v2' + sel;
+    poserMessage('d-message', materiel(), '|v2' + sel);
     if (!m || !materiel()) { allumer(0); poser('d-empreinte', '— tape un mot —'); return; }
     var empreinte;
     try {
@@ -48,6 +68,7 @@
     var copie = ($('d-copie').value || '').trim().toLowerCase();
     if (copie === '') {
       poser('d-empreinte-copie', '— donne un nom —');
+      $('d-message-copie').textContent = '';
       $('d-verdict').textContent = '';
     } else {
       var empreinteCopie = null;
@@ -57,8 +78,10 @@
       if (n !== tour) return;
       if (empreinteCopie === null) {
         poser('d-empreinte-copie', 'refusé par le dériveur');
+        $('d-message-copie').textContent = '';
         $('d-verdict').textContent = '';
       } else {
+        poserMessage('d-message-copie', copie, '|v2' + sel);
         poser('d-empreinte-copie', empreinteCopie);
         // Le verdict dit ce qui est mesuré, jamais une promesse : deux empreintes égales ou non.
         $('d-verdict').textContent = empreinteCopie === empreinte
