@@ -418,8 +418,10 @@ return hex(await global.crypto.subtle.sign('HMAC', cle, new TextEncoder().encode
       <div class="serrure"><b>passphrase</b>Argon2id</div>
     </div>
     <p class="lead">Ton mot seul ne donne rien pour ton compte. Avec SelfDataGuard, il ouvre aussi tes données&nbsp;:
-      c'est une serrure de secours voulue, qui vaut ce que vaut ton mot. Qui détient une copie de la base peut l'essayer
-      hors ligne, un Argon2id par essai, sans code ni appareil.</p>
+      c'est une serrure de secours voulue, qui vaut ce que vaut ton mot. Qui détient une copie de la base <b>et le
+      fichier de poivre</b> — une clé gardée hors de la base — peut l'essayer hors ligne, un Argon2id par essai, sans
+      code ni appareil&nbsp;; la base seule ne suffit pas. Le poivre couvre ton mot de passe et ton mot mémorisé,
+      pas ta passphrase.</p>
     <p class="lead">Les trois serrures coûtent autant par essai, et c'est voulu&nbsp;: un coffre ne vaut que sa serrure
       la moins chère. Ce coût égal ne dit rien de l'entropie&nbsp;: une passphrase que tu apportes, choisie de tête,
       devient la serrure la moins chère à ouvrir. Seul le mode « Lite » existe&nbsp;: pendant ta session, le serveur
@@ -544,7 +546,7 @@ return hex(await global.crypto.subtle.sign('HMAC', cle, new TextEncoder().encode
       <article class="carte hud">
         <h4>Tu as tapé ton mot sur un site malveillant</h4>
         <dl class="verdicts">
-          <div><dt>SelfRecover</dt><dd class="v-part">En partie — ton mot est perdu&nbsp;; pour ton compte, il faut encore un code papier ou ton appareil&nbsp;; avec SelfDataGuard, qui détient aussi une copie de la base ouvre tes données hors ligne</dd></div>
+          <div><dt>SelfRecover</dt><dd class="v-part">En partie — ton mot est perdu&nbsp;; pour ton compte, il faut encore un code papier ou ton appareil&nbsp;; avec SelfDataGuard, qui détient aussi une copie de la base <b>et le fichier de poivre</b> ouvre tes données hors ligne</dd></div>
           <div><dt>Email, SMS</dt><dd class="v-na">Non concernés</dd></div>
         </dl>
         <p class="source dev">Source&nbsp;: threat-model : user negligence.</p>
